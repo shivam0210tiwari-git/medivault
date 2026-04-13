@@ -1,0 +1,83 @@
+// This is your Prisma schema file.
+// Learn more about it in the docs: https://pris.ly/d/prisma-schema
+
+generator client {
+  provider = "prisma-client-js"
+}
+
+datasource db {
+  provider = "sqlite"
+  url      = "file:./dev.db"
+}
+
+model User {
+  id                String   @id @default(uuid())
+  cardNumber        String   @unique
+  fullName          String
+  role              String   @default("patient") // patient, hospital_staff, admin
+  passwordHash      String
+  bloodType         String?
+  allergies         String?
+  createdAt         DateTime @default(now())
+  
+  // Relations
+  records           MedicalRecord[]
+  hospitalLinks     HospitalConnection[]
+  alerts            EmergencyAlert[]
+  wallet            Wallet?
+}
+
+model Hospital {
+  id                String   @id @default(uuid())
+  name              String
+  address           String
+  isVerified        Boolean  @default(false)
+  
+  // Relations
+  patients          HospitalConnection[]
+  recordsCreated    MedicalRecord[]
+  alertsAcknowledged EmergencyAlert[]
+}
+
+model HospitalConnection {
+  id                String   @id @default(uuid())
+  userId            String
+  hospitalId        String
+  connectedAt       DateTime @default(now())
+
+  user              User     @relation(fields: [userId], references: [id])
+  hospital          Hospital @relation(fields: [hospitalId], references: [id])
+}
+
+model MedicalRecord {
+  id                String   @id @default(uuid())
+  userId            String
+  hospitalId        String
+  title             String
+  description       String
+  recordType        String   // diagnosis, prescription, lab_report
+  createdAt         DateTime @default(now())
+
+  user              User     @relation(fields: [userId], references: [id])
+  hospital          Hospital @relation(fields: [hospitalId], references: [id])
+}
+
+model Wallet {
+  id                String   @id @default(uuid())
+  userId            String   @unique
+  balance           Float    @default(0.0)
+
+  user              User     @relation(fields: [userId], references: [id])
+}
+
+model EmergencyAlert {
+  id                String   @id @default(uuid())
+  userId            String
+  hospitalId        String?
+  status            String   @default("triggered") // triggered, acknowledged, cancelled
+  heartRate         Int?
+  triggeredAt       DateTime @default(now())
+
+  user              User     @relation(fields: [userId], references: [id])
+  hospital          Hospital? @relation(fields: [hospitalId], references: [id])
+}
